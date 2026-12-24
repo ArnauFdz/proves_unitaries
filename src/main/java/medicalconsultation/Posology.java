@@ -1,7 +1,5 @@
 package medicalconsultation;
 
-import exceptions.IncorrectParametersException;
-
 import java.util.Objects;
 
 public class Posology {

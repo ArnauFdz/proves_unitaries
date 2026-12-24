@@ -1,6 +1,5 @@
 package medicalconsultation;
 
-import exceptions.IncorrectParametersException;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 

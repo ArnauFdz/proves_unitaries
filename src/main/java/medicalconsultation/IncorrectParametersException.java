@@ -1,4 +1,4 @@
-package exceptions;
+package medicalconsultation;
 
 public class IncorrectParametersException extends Exception {
     public IncorrectParametersException() {
