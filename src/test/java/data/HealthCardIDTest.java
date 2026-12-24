@@ -6,6 +6,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class HealthCardIDTest {
@@ -32,5 +33,29 @@ class HealthCardIDTest {
     })
     void rejectsMalformedCip(String code) {
         assertThrows(InvalidHealthCardIDException.class, () -> new HealthCardID(code));
+    }
+
+    @Test
+    void sameCipMeansEqualCardsAndSameHashCode() throws InvalidHealthCardIDException {
+        HealthCardID first = new HealthCardID("ABCD123456789012");
+        HealthCardID second = new HealthCardID("ABCD123456789012");
+
+        assertEquals(first, second);
+        assertEquals(first.hashCode(), second.hashCode());
+    }
+
+    @Test
+    void differentCipsAreNotEqual() throws InvalidHealthCardIDException {
+        HealthCardID first = new HealthCardID("ABCD123456789012");
+        HealthCardID second = new HealthCardID("ABCD123456789013");
+
+        assertNotEquals(first, second);
+    }
+
+    @Test
+    void toStringShowsPersonalCode() throws InvalidHealthCardIDException {
+        HealthCardID card = new HealthCardID("ABCD123456789012");
+
+        assertEquals("HealthCardID{personal code='ABCD123456789012'}", card.toString());
     }
 }

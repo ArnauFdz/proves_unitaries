@@ -18,4 +18,23 @@ public final class HealthCardID {
     public String getPersonalID() {
         return personalID;
     }
+
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) return true;
+        if (other == null || getClass() != other.getClass()) return false;
+
+        HealthCardID card = (HealthCardID) other;
+        return personalID.equals(card.personalID);
+    }
+
+    @Override
+    public int hashCode() {
+        return personalID.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "HealthCardID{personal code='" + personalID + "'}";
+    }
 }
