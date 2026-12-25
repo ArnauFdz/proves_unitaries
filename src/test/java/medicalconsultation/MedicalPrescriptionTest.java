@@ -4,6 +4,8 @@ import data.HealthCardID;
 import org.junit.jupiter.api.Test;
 import java.util.Date;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import data.ePrescripCode;
+import data.DigitalSignature;
 
 class MedicalPrescriptionTest {
 
@@ -87,6 +89,30 @@ class MedicalPrescriptionTest {
         returnedDate.setTime(3000000L);
 
         assertEquals(new Date(1000000L), prescription.getPrescDate());
+    }
+
+    @Test
+    void testPrescCode() throws Exception {
+        HealthCardID cip = new HealthCardID("ABCD123456789012");
+        MedicalPrescription prescription = new MedicalPrescription(cip, 12345, "Diabetes");
+
+        ePrescripCode code = new ePrescripCode("RX12345678");
+
+        prescription.setPrescCode(code);
+
+        assertEquals(code, prescription.getPrescCode());
+    }
+
+    @Test
+    void testESign() throws Exception {
+        HealthCardID cip = new HealthCardID("ABCD123456789012");
+        MedicalPrescription prescription = new MedicalPrescription(cip, 12345, "Diabetes");
+
+        DigitalSignature signature = new DigitalSignature(new byte[]{1, 2, 3});
+
+        prescription.setESign(signature);
+
+        assertEquals(signature, prescription.getESign());
     }
 
 

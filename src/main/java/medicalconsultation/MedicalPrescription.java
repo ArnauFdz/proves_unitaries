@@ -1,6 +1,8 @@
 package medicalconsultation;
 
 import data.HealthCardID;
+import data.ePrescripCode;
+import data.DigitalSignature;
 import java.util.Date;
 
 public class MedicalPrescription {
@@ -10,6 +12,8 @@ public class MedicalPrescription {
     private final String illness;
     private Date prescDate;
     private Date endDate;
+    private ePrescripCode prescCode;
+    private DigitalSignature eSign;
 
     public MedicalPrescription(HealthCardID cip,
                                int mSHn, String ill) {
@@ -43,6 +47,22 @@ public class MedicalPrescription {
 
     public void setEndDate(Date endDate) {
         this.endDate = endDate == null ? null : new Date(endDate.getTime());
+    }
+
+    public ePrescripCode getPrescCode() {
+        return prescCode;
+    }
+
+    public void setPrescCode(ePrescripCode prescCode) {
+        this.prescCode = prescCode;
+    }
+
+    public DigitalSignature getESign() {
+        return eSign;
+    }
+
+    public void setESign(DigitalSignature eSign) {
+        this.eSign = eSign;
     }
 
 }
