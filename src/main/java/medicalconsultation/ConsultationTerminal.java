@@ -1,18 +1,38 @@
 package medicalconsultation;
-
 import data.HealthCardID;
 import exceptions.ProceduralException;
 import exceptions.IncorrectEndingDateException;
 import java.util.Date;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import data.ProductID;
+import exceptions.ProductAlreadyInPrescriptionException;
+import exceptions.ProductNotInPrescriptionException;
+import exceptions.IncorrectTakingGuidelinesException;
+import exceptions.MedicalReportCorruptedException;
+import data.DigitalSignature;
+import exceptions.eSignatureException;
+import services.MedicalAppointmentsScheduling;
+import java.time.LocalTime;
+import java.net.ConnectException;
+import exceptions.BadMedicalAppointmentException;
+import services.HealthNationalService;
+import exceptions.HealthCardIDException;
+import exceptions.AnyCurrentPrescriptionException;
+import exceptions.IncorrectMedicalPrescriptionException;
 
 public class ConsultationTerminal {
 
     private HealthCardID cip;
     private String illness;
     private MedicalPrescription medicalPrescription;
-
+    private ProductID pendingRemoval;
+    private MedicalHistory medicalHistory;
+    private MedicalReport medicalReport;
+    private DigitalSignature doctorSignature;
+    private MedicalAppointmentsScheduling medicalAppointmentsScheduling;
+    private HealthNationalService healthNationalService;
+    private static final int MIN_TREATMENT_DAYS = 2;
     private enum State {
         IDLE,
         REVISION_STARTED,
@@ -78,9 +98,8 @@ public class ConsultationTerminal {
 
         LocalDate endingDate = date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
 
-        if (!endingDate.isAfter(today)) {
-            throw new IncorrectEndingDateException(
-                    "Invalid treatment ending date");
+        if (endingDate.isBefore(today.plusDays(MIN_TREATMENT_DAYS))) {
+            throw new IncorrectEndingDateException("Invalid treatment ending date");
         }
 
         medicalPrescription.setPrescDate(currentDate);
@@ -93,8 +112,209 @@ public class ConsultationTerminal {
         medicalPrescription = null;
         treatmentPeriodEstablished = false;
         state = State.IDLE;
+        pendingRemoval = null;
+        medicalHistory = null;
+        medicalReport = null;
     }
 
+    public void enterMedicineWithGuidelines(ProductID prodID, String[] instruct, int qt)
+            throws ProductAlreadyInPrescriptionException,
+            IncorrectTakingGuidelinesException,
+            ProceduralException {
 
+        checkState(State.PRESCRIPTION_EDITING);
+
+        createMedPrescriptionLine(prodID, instruct, qt);
+    }
+
+    private void createMedPrescriptionLine(ProductID prodID, String[] instruct, int qt)
+            throws ProductAlreadyInPrescriptionException,
+            IncorrectTakingGuidelinesException {
+
+        medicalPrescription.addLine(prodID, instruct, qt);
+    }
+
+    public void modifyDoseInLine(ProductID prodID, float newDose)
+            throws ProductNotInPrescriptionException,
+            ProceduralException {
+
+        checkState(State.PRESCRIPTION_EDITING);
+
+        medicalPrescription.modifyDoseInLine(prodID, newDose);
+    }
+
+    public void removeLine(ProductID prodID)
+            throws ProductNotInPrescriptionException,
+            ProceduralException {
+
+        checkState(State.PRESCRIPTION_EDITING);
+
+        if (!medicalPrescription.containsProduct(prodID)) {
+            throw new ProductNotInPrescriptionException(
+                    "Product not in prescription");
+        }
+
+        pendingRemoval = prodID;
+    }
+
+    public void confirmDecision(char y)
+            throws ProceduralException,
+            ProductNotInPrescriptionException {
+
+        checkState(State.PRESCRIPTION_EDITING);
+
+        if (pendingRemoval == null) {
+            throw new ProceduralException(
+                    "No product pending removal");
+        }
+
+        if (y == 'y' || y == 'Y') {
+            medicalPrescription.removeLine(pendingRemoval);
+        }
+
+        pendingRemoval = null;
+    }
+
+    public void setMedicalReport(MedicalReport medicalReport) {
+        this.medicalReport = medicalReport;
+    }
+
+    public void getLastDiagnTest()
+            throws MedicalReportCorruptedException,
+            ProceduralException {
+
+        checkState(State.REVISION_STARTED);
+
+        if (medicalReport == null || !cip.equals(medicalReport.getCip()) || !illness.equals(medicalReport.getIllness())) {
+            throw new MedicalReportCorruptedException("Medical report is missing or invalid");
+        }
+
+        System.out.println(medicalReport.getResultsAssesm());
+        System.out.println(medicalReport.getResultsGraphic());
+        System.out.println(medicalReport.getOtherObserv());
+    }
+
+    public void enterDiagnTestAssess(String assessTest)
+            throws ProceduralException {
+
+        checkState(State.REVISION_STARTED);
+
+        addHistoryAnnotation(assessTest);
+    }
+
+    public void enterMedicalAssessInHistory(String assess)
+            throws ProceduralException {
+
+        checkState(State.PRESCRIPTION_EDITING);
+
+        addHistoryAnnotation(assess);
+    }
+
+    private void addHistoryAnnotation(String annotation) {
+
+        try {
+            medicalHistory.addMedicalHistoryAnnotations(annotation);
+        } catch (IncorrectParametersException e) {
+            throw new IllegalArgumentException(
+                    "Invalid medical annotation", e);
+        }
+    }
+
+    public void setDoctorSignature(DigitalSignature doctorSignature) {
+        this.doctorSignature = doctorSignature;
+    }
+
+    public void stampeeSignature()
+            throws eSignatureException, ProceduralException {
+
+        checkState(State.PRESCRIPTION_EDITED);
+
+        if (!treatmentPeriodEstablished) {
+            throw new ProceduralException(
+                    "Treatment period has not been established");
+        }
+
+        if (doctorSignature == null) {
+            throw new eSignatureException(
+                    "Doctor signature is not available");
+        }
+
+        medicalPrescription.setESign(doctorSignature);
+
+        state = State.PRESCRIPTION_SIGNED;
+    }
+
+    public void setMedicalAppointmentsScheduling(MedicalAppointmentsScheduling medicalAppointmentsScheduling) {
+
+        this.medicalAppointmentsScheduling = medicalAppointmentsScheduling;
+    }
+
+    public void accessMedicalScheduling()
+            throws ConnectException, ProceduralException {
+
+        checkState(State.PRESCRIPTION_VALIDATED);
+
+        if (medicalAppointmentsScheduling == null) {
+            throw new ConnectException(
+                    "Medical scheduling service is not available");
+        }
+
+        medicalAppointmentsScheduling.getCurrentMedicalScheduling();
+
+        state = State.SCHEDULING;
+    }
+
+    public void setNextRevision(Date d, LocalTime h, int mSHn, HealthCardID cip, String ill)
+            throws ConnectException, BadMedicalAppointmentException, ProceduralException {
+
+        checkState(State.SCHEDULING);
+
+        medicalAppointmentsScheduling.setNextRevision(d, h, mSHn, cip, ill);
+
+        state = State.REVISION_SCHEDULED;
+    }
+    public void setHealthNationalService(HealthNationalService healthNationalService) {
+
+        this.healthNationalService = healthNationalService;
+    }
+
+    public void initRevision(HealthCardID cip, String illness)
+            throws ConnectException, HealthCardIDException, AnyCurrentPrescriptionException {
+
+        if (healthNationalService == null) {
+            throw new ConnectException("Health national service is not available");
+        }
+
+        MedicalHistory history = healthNationalService.getMedicalHistory(cip);
+
+        MedicalPrescription prescription = healthNationalService.getMedicalPrescription(cip, illness);
+
+        this.cip = cip;
+        this.illness = illness;
+        this.medicalHistory = history;
+        this.medicalPrescription = prescription;
+
+        pendingRemoval = null;
+        medicalReport = null;
+        treatmentPeriodEstablished = false;
+
+        state = State.REVISION_STARTED;
+    }
+
+    public MedicalPrescription sendHistoryAndPrescription()
+            throws ConnectException, HealthCardIDException, AnyCurrentPrescriptionException, IncorrectMedicalPrescriptionException, ProceduralException {
+
+        checkState(State.PRESCRIPTION_SIGNED);
+
+        if (healthNationalService == null) {
+            throw new ConnectException("Health national service is not available");
+        }
+
+        medicalPrescription = healthNationalService.sendHistoryAndPrescription(cip, medicalHistory, illness, medicalPrescription);
+
+        state = State.PRESCRIPTION_VALIDATED;
+
+        return medicalPrescription;
+    }
 
 }
