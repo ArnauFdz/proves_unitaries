@@ -161,4 +161,34 @@ public class MedicalPrescription {
         return line;
     }
 
+    @Override
+    public String toString() {
+        StringBuilder result = new StringBuilder();
+
+        result.append("Medical prescription\n");
+        result.append("Patient: ").append(cip).append("\n");
+        result.append("Doctor: ").append(membShipNumb).append("\n");
+        result.append("Illness: ").append(illness).append("\n");
+        result.append("Prescription date: ").append(prescDate).append("\n");
+        result.append("Ending date: ").append(endDate).append("\n");
+        result.append("Prescription code: ").append(prescCode).append("\n");
+
+        for (Map.Entry<ProductID, PrescriptionLine> entry : lines.entrySet()) {
+            PrescriptionLine line = entry.getValue();
+            TakingGuideline guideline = line.getTakingGuideline();
+            Posology posology = guideline.getPosology();
+
+            result.append("Product: ").append(entry.getKey().getProductID()).append("\n");
+            result.append("Quantity: ").append(line.getQuantity()).append("\n");
+            result.append("Day moment: ").append(guideline.getdMoment()).append("\n");
+            result.append("Duration: ").append(guideline.getDuration()).append("\n");
+            result.append("Dose: ").append(posology.getDose()).append("\n");
+            result.append("Frequency: ").append(posology.getFreq()).append("\n");
+            result.append("Frequency unit: ").append(posology.getFreqUnit()).append("\n");
+            result.append("Instructions: ").append(guideline.getInstructions()).append("\n");
+        }
+
+        return result.toString();
+    }
+
 }

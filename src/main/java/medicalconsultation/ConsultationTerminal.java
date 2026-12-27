@@ -82,6 +82,7 @@ public class ConsultationTerminal {
         setPrescDateAndEndDate(date);
 
         treatmentPeriodEstablished = true;
+        showMedicalPrescription();
     }
 
     private void setPrescDateAndEndDate(Date date)
@@ -125,6 +126,7 @@ public class ConsultationTerminal {
         checkState(State.PRESCRIPTION_EDITING);
 
         createMedPrescriptionLine(prodID, instruct, qt);
+        showMedicalPrescription();
     }
 
     private void createMedPrescriptionLine(ProductID prodID, String[] instruct, int qt)
@@ -141,6 +143,7 @@ public class ConsultationTerminal {
         checkState(State.PRESCRIPTION_EDITING);
 
         medicalPrescription.modifyDoseInLine(prodID, newDose);
+        showMedicalPrescription();
     }
 
     public void removeLine(ProductID prodID)
@@ -155,6 +158,8 @@ public class ConsultationTerminal {
         }
 
         pendingRemoval = prodID;
+
+        System.out.println("Confirm product removal (y/n): " + prodID.getProductID());
     }
 
     public void confirmDecision(char y)
@@ -173,6 +178,7 @@ public class ConsultationTerminal {
         }
 
         pendingRemoval = null;
+        showMedicalPrescription();
     }
 
     public void setMedicalReport(MedicalReport medicalReport) {
@@ -211,12 +217,11 @@ public class ConsultationTerminal {
     }
 
     private void addHistoryAnnotation(String annotation) {
-
         try {
             medicalHistory.addMedicalHistoryAnnotations(annotation);
+            showMedicalHistory();
         } catch (IncorrectParametersException e) {
-            throw new IllegalArgumentException(
-                    "Invalid medical annotation", e);
+            throw new IllegalArgumentException("Invalid medical annotation", e);
         }
     }
 
@@ -242,6 +247,7 @@ public class ConsultationTerminal {
         medicalPrescription.setESign(doctorSignature);
 
         state = State.PRESCRIPTION_SIGNED;
+        showMedicalPrescription();
     }
 
     public void setMedicalAppointmentsScheduling(MedicalAppointmentsScheduling medicalAppointmentsScheduling) {
@@ -299,6 +305,8 @@ public class ConsultationTerminal {
         treatmentPeriodEstablished = false;
 
         state = State.REVISION_STARTED;
+        showMedicalHistory();
+        showMedicalPrescription();
     }
 
     public MedicalPrescription sendHistoryAndPrescription()
@@ -313,8 +321,22 @@ public class ConsultationTerminal {
         medicalPrescription = healthNationalService.sendHistoryAndPrescription(cip, medicalHistory, illness, medicalPrescription);
 
         state = State.PRESCRIPTION_VALIDATED;
-
+        showMedicalPrescription();
         return medicalPrescription;
+    }
+
+    private void showMedicalHistory() {
+        System.out.println("Medical history");
+        System.out.println("Patient: " + medicalHistory.getCip());
+        System.out.println("Doctor: " + medicalHistory.getMembShipNumb());
+
+        for (String annotation : medicalHistory.getHistory()) {
+            System.out.println(annotation);
+        }
+    }
+
+    private void showMedicalPrescription() {
+        System.out.println(medicalPrescription);
     }
 
 }

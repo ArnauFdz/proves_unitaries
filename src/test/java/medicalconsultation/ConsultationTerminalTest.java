@@ -45,6 +45,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import exceptions.IncorrectEndingDateException;
 import exceptions.MedicalReportCorruptedException;
 import exceptions.eSignatureException;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 
 class ConsultationTerminalTest {
 
@@ -715,4 +717,62 @@ class ConsultationTerminalTest {
         assertThrows(MedicalReportCorruptedException.class, () -> terminal.getLastDiagnTest());
     }
 
+    @Test
+    void testDisplayMedicalHistory() throws Exception {
+        prepareRevision();
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PrintStream original = System.out;
+
+        try {
+            System.setOut(new PrintStream(output));
+
+            terminal.enterDiagnTestAssess("Patient improving");
+
+            assertTrue(output.toString().contains("Medical history"));
+            assertTrue(output.toString().contains("Patient improving"));
+        } finally {
+            System.setOut(original);
+        }
+    }
+
+    @Test
+    void testDisplayMedicalPrescription() throws Exception {
+        prepareRevision();
+        terminal.initMedicalPrescriptionEdition();
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PrintStream original = System.out;
+
+        try {
+            System.setOut(new PrintStream(output));
+
+            terminal.enterMedicineWithGuidelines(new ProductID("123456789012"), new String[]{"AFTERBREAKFAST", "30", "2", "1", "DAY"}, 2);
+
+            assertTrue(output.toString().contains("Medical prescription"));
+            assertTrue(output.toString().contains("123456789012"));
+            assertTrue(output.toString().contains("Dose: 2.0"));
+        } finally {
+            System.setOut(original);
+        }
+    }
+
+    @Test
+    void testDisplayValidatedPrescription() throws Exception {
+        prepareSignedPrescription();
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PrintStream original = System.out;
+
+        try {
+            System.setOut(new PrintStream(output));
+
+            terminal.sendHistoryAndPrescription();
+
+            assertTrue(output.toString().contains("Medical prescription"));
+            assertTrue(output.toString().contains("RX12345678"));
+        } finally {
+            System.setOut(original);
+        }
+    }
 }
